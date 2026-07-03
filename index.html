@@ -1,1 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>NFC Test</title>
+</head>
+<body>
 
+<h2>NFC Scanner</h2>
+
+<button onclick="startNFC()">Start NFC</button>
+
+<p id="output">Waiting...</p>
+
+<script>
+
+async function startNFC(){
+
+  if(!("NDEFReader" in window)){
+    alert("NFC not supported");
+    return;
+  }
+
+  try {
+    const reader = new NDEFReader();
+    await reader.scan();
+
+    document.getElementById("output").innerText = "Scanning...";
+
+    reader.onreading = (event) => {
+
+      const decoder = new TextDecoder();
+
+      for(const record of event.message.records){
+        let data = decoder.decode(record.data);
+
+        document.getElementById("output").innerText = data;
+
+        console.log("NFC:", data);
+      }
+
+    };
+
+  } catch (e){
+    alert("NFC fail: " + e.message);
+    console.log(e);
+  }
+
+}
+
+</script>
+
+</body>
+</html>
