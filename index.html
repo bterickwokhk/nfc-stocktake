@@ -2,7 +2,7 @@
 <html>
 <head>
   <meta charset="UTF-8">
-  <title>NFC Test</title>
+  <title>NFC Stocktake Scanner</title>
 </head>
 <body>
 
@@ -10,14 +10,14 @@
 
 <button onclick="startNFC()">Start NFC</button>
 
-<p id="output">Waiting...</p>
+<p id="output">Waiting NFC...</p>
 
 <script>
 
 async function startNFC(){
 
   if(!("NDEFReader" in window)){
-    alert("NFC not supported");
+    alert("NFC not supported on this device/browser");
     return;
   }
 
@@ -32,13 +32,30 @@ async function startNFC(){
       const decoder = new TextDecoder();
 
       for(const record of event.message.records){
-        let data = decoder.decode(record.data);
 
-        document.getElementById("output").innerText = data;
+        let code = decoder.decode(record.data).trim();
 
-        console.log("NFC:", data);
+        document.getElementById("output").innerText = "NFC: " + code;
+
+        console.log("NFC RAW:", code);
+
+        // ⭐ 1. 如果係 popup 開啟（你 Apps Script camera/open scanner）
+        if(window.opener){
+          window.opener.postMessage({
+            type: "barcode",
+            code: code
+          }, "*");
+
+          window.close();
+        }
+
+        // ⭐ 2. fallback：如果直接開頁
+        else {
+          localStorage.setItem("nfc_last_code", code);
+          alert("Scanned: " + code);
+        }
+
       }
-
     };
 
   } catch (e){
