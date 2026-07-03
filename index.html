@@ -2,30 +2,82 @@
 <html>
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>NFC Stocktake Scanner</title>
+
+  <style>
+    body{
+      font-family: Arial;
+      background: linear-gradient(180deg,#e3f2fd,#ffffff);
+      text-align:center;
+      padding:20px;
+    }
+
+    h2{
+      color:#1976d2;
+      font-weight:900;
+    }
+
+    button{
+      padding:14px 25px;
+      font-size:16px;
+      font-weight:900;
+      border:none;
+      border-radius:25px;
+      cursor:pointer;
+      background: linear-gradient(180deg,#00c6ff,#0072ff);
+      color:white;
+      box-shadow:0 5px 0 #004a99;
+      margin-top:20px;
+    }
+
+    button:active{
+      transform:translateY(4px);
+      box-shadow:0 2px 0 #004a99;
+    }
+
+    #output{
+      margin-top:20px;
+      font-size:18px;
+      font-weight:bold;
+      color:#333;
+    }
+
+    .box{
+      margin-top:30px;
+      padding:20px;
+      background:white;
+      border-radius:12px;
+      box-shadow:0 5px 15px rgba(0,0,0,0.1);
+    }
+  </style>
 </head>
+
 <body>
 
-<h2>NFC Scanner</h2>
+<h2>📡 NFC Stocktake Scanner</h2>
 
-<button onclick="startNFC()">Start NFC</button>
+<button onclick="startNFC()">Start NFC Scan</button>
 
-<p id="output">Waiting NFC...</p>
+<div class="box">
+  <div id="output">Waiting NFC scan...</div>
+</div>
 
 <script>
 
 async function startNFC(){
 
   if(!("NDEFReader" in window)){
-    alert("NFC not supported on this device/browser");
+    alert("❌ NFC not supported (use Chrome Android)");
     return;
   }
 
   try {
+
     const reader = new NDEFReader();
     await reader.scan();
 
-    document.getElementById("output").innerText = "Scanning...";
+    document.getElementById("output").innerText = "🔍 Scanning NFC...";
 
     reader.onreading = (event) => {
 
@@ -33,34 +85,40 @@ async function startNFC(){
 
       for(const record of event.message.records){
 
-        let code = decoder.decode(record.data).trim();
+        const code = decoder.decode(record.data).trim();
 
-        document.getElementById("output").innerText = "NFC: " + code;
+        document.getElementById("output").innerText =
+          "📡 NFC Code: " + code;
 
-        console.log("NFC RAW:", code);
+        console.log("NFC:", code);
 
-        // ⭐ 1. 如果係 popup 開啟（你 Apps Script camera/open scanner）
+        // =========================
+        // SEND BACK TO APPS SCRIPT
+        // =========================
+
         if(window.opener){
+
           window.opener.postMessage({
             type: "barcode",
             code: code
           }, "*");
 
           window.close();
-        }
 
-        // ⭐ 2. fallback：如果直接開頁
-        else {
+        } else {
+
+          // fallback mode
           localStorage.setItem("nfc_last_code", code);
           alert("Scanned: " + code);
+
         }
 
       }
     };
 
-  } catch (e){
-    alert("NFC fail: " + e.message);
-    console.log(e);
+  } catch(err){
+    alert("❌ NFC Error: " + err.message);
+    console.log(err);
   }
 
 }
