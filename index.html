@@ -1,128 +1,187 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>NFC Stocktake Scanner</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NFC Stocktake Scanner</title>
 
-  <style>
-    body{
-      font-family: Arial;
-      background: linear-gradient(180deg,#e3f2fd,#ffffff);
-      text-align:center;
-      padding:20px;
-    }
+<style>
+body{
+  font-family: Arial;
+  background:#0f172a;
+  color:white;
+  text-align:center;
+  padding:20px;
+}
 
-    h2{
-      color:#1976d2;
-      font-weight:900;
-    }
+button{
+  padding:15px 25px;
+  font-size:18px;
+  font-weight:bold;
+  border:none;
+  border-radius:12px;
+  cursor:pointer;
+  margin:10px;
+}
 
-    button{
-      padding:14px 25px;
-      font-size:16px;
-      font-weight:900;
-      border:none;
-      border-radius:25px;
-      cursor:pointer;
-      background: linear-gradient(180deg,#00c6ff,#0072ff);
-      color:white;
-      box-shadow:0 5px 0 #004a99;
-      margin-top:20px;
-    }
+#startBtn{
+  background:#22c55e;
+  color:white;
+}
 
-    button:active{
-      transform:translateY(4px);
-      box-shadow:0 2px 0 #004a99;
-    }
+#nfcBtn{
+  background:#3b82f6;
+  color:white;
+}
 
-    #output{
-      margin-top:20px;
-      font-size:18px;
-      font-weight:bold;
-      color:#333;
-    }
+#log{
+  margin-top:20px;
+  padding:15px;
+  background:#111827;
+  border-radius:10px;
+  min-height:120px;
+  text-align:left;
+  font-size:14px;
+  overflow:auto;
+}
+</style>
 
-    .box{
-      margin-top:30px;
-      padding:20px;
-      background:white;
-      border-radius:12px;
-      box-shadow:0 5px 15px rgba(0,0,0,0.1);
-    }
-  </style>
 </head>
 
 <body>
 
-<h2>📡 NFC Stocktake Scanner</h2>
+<h1>📡 NFC Stocktake Scanner</h1>
 
-<button onclick="startNFC()">Start NFC Scan</button>
+<p>GitHub Pages Ready + Auto Scan</p>
 
-<div class="box">
-  <div id="output">Waiting NFC scan...</div>
-</div>
+<button id="startBtn" onclick="startNFC()">
+🚀 Start NFC
+</button>
+
+<button id="nfcBtn" onclick="autoStartNFC()">
+📡 Auto NFC Scan
+</button>
+
+<div id="log">Ready...</div>
 
 <script>
+let ndef = null;
+let isScanning = false;
 
+/* =========================
+   LOG FUNCTION
+========================= */
+function log(msg){
+  document.getElementById("log").innerHTML += "<br>" + msg;
+}
+
+/* =========================
+   MAIN SCAN FUNCTION
+========================= */
 async function startNFC(){
 
-  if(!("NDEFReader" in window)){
-    alert("❌ NFC not supported (use Chrome Android)");
-    return;
-  }
+  try{
 
-  try {
+    if(!("NDEFReader" in window)){
+      alert("❌ NFC not supported (Android Chrome only)");
+      return;
+    }
 
-    const reader = new NDEFReader();
-    await reader.scan();
+    ndef = new NDEFReader();
 
-    document.getElementById("output").innerText = "🔍 Scanning NFC...";
+    await ndef.scan();
 
-    reader.onreading = (event) => {
+    isScanning = true;
+
+    log("📡 NFC Started...");
+
+    ndef.onreading = (event)=>{
 
       const decoder = new TextDecoder();
 
       for(const record of event.message.records){
 
-        const code = decoder.decode(record.data).trim();
+        const text = decoder.decode(record.data);
 
-        document.getElementById("output").innerText =
-          "📡 NFC Code: " + code;
+        log("📥 NFC: " + text);
 
-        console.log("NFC:", code);
-
-        // =========================
-        // SEND BACK TO APPS SCRIPT
-        // =========================
-
-        if(window.opener){
-
-          window.opener.postMessage({
-            type: "barcode",
-            code: code
-          }, "*");
-
-          window.close();
-
-        } else {
-
-          // fallback mode
-          localStorage.setItem("nfc_last_code", code);
-          alert("Scanned: " + code);
-
-        }
-
+        processScan(text.trim());
       }
     };
 
-  } catch(err){
-    alert("❌ NFC Error: " + err.message);
-    console.log(err);
+  }catch(err){
+    log("❌ Error: " + err.message);
   }
-
 }
 
+/* =========================
+   AUTO START (best effort)
+========================= */
+async function autoStartNFC(){
+
+  try{
+
+    if(!("NDEFReader" in window)){
+      alert("❌ Not supported");
+      return;
+    }
+
+    ndef = new NDEFReader();
+
+    await ndef.scan();
+
+    isScanning = true;
+
+    log("⚡ Auto NFC Started");
+
+    ndef.onreading = (event)=>{
+
+      const decoder = new TextDecoder();
+
+      for(const record of event.message.records){
+
+        const text = decoder.decode(record.data);
+
+        log("📥 NFC: " + text);
+
+        processScan(text.trim());
+      }
+    };
+
+  }catch(err){
+
+    log("⚠️ Auto NFC blocked: need user click first");
+  }
+}
+
+/* =========================
+   YOUR STOCK TAKE LOGIC
+   (replace this with Apps Script / API)
+========================= */
+function processScan(code){
+
+  log("🔍 Processing: " + code);
+
+  // 👉 Example: send to Google Apps Script / API
+  // fetch("YOUR_WEB_APP_URL?code=" + code)
+
+  setTimeout(()=>{
+    log("✅ Stock updated: " + code);
+  },500);
+}
+
+/* =========================
+   AUTO TRY ON PAGE LOAD
+========================= */
+window.addEventListener("load", ()=>{
+
+  setTimeout(()=>{
+
+    autoStartNFC();
+
+  },1500);
+
+});
 </script>
 
 </body>
